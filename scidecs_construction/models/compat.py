@@ -52,9 +52,10 @@ def tax_totals(base_lines, partner, currency, company):
     """(untaxed, tax, total) of ``(record, product, taxes, price, quantity)`` lines, from Odoo's own invoice tax engine."""
     Tax = company.env["account.tax"].sudo().with_company(company)
     if ODOO_MAJOR < 18:
+        # Odoo 17 adds the taxes up under the record of each line, so every line needs a key of its own.
         lines = [Tax._convert_to_tax_base_line_dict(
-            record, partner=partner, currency=currency, product=product, taxes=taxes, price_unit=price, quantity=quantity,
-            discount=0.0, rate=1.0) for record, product, taxes, price, quantity in base_lines]
+            number, partner=partner, currency=currency, product=product, taxes=taxes, price_unit=price, quantity=quantity,
+            discount=0.0, rate=1.0) for number, (_record, product, taxes, price, quantity) in enumerate(base_lines, 1)]
         totals = Tax._compute_taxes(lines)["totals"][currency]
         untaxed, tax = currency.round(totals["amount_untaxed"]), currency.round(totals["amount_tax"])
         return untaxed, tax, currency.round(untaxed + tax)
