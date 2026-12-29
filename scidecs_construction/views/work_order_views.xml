@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="work_order_view_list" model="ir.ui.view">
+        <field name="name">work_order_view_list</field>
+        <field name="model">construction.work.order</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="title"/>
+                <field name="project_id"/>
+                <field name="date" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" sum="Total" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="work_billed" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="retention_held" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="advance_open" groups="scidecs_construction.group_construction_engineer" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'confirmed'" decoration-muted="state in ('closed', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="work_order_view_form" model="ir.ui.view">
+        <field name="name">work_order_view_form</field>
+        <field name="model">construction.work.order</field>
+        <field name="arch" type="xml">
+            <form><field name="retention_held" invisible="1"/>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'draft'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_new_bill" type="object" string="New Running Bill" class="btn-primary" invisible="state != 'confirmed'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_advance" type="object" string="Pay an Advance" invisible="state != 'confirmed'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_release" type="object" string="Release Retention" invisible="state != 'confirmed' or not retention_held" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'confirmed'" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_reopen" type="object" string="Open Again" invisible="state not in ('closed', 'cancelled')" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'confirmed')" confirm="Cancel this work order?" groups="scidecs_construction.group_construction_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_bills" type="object" class="oe_stat_button" icon="fa-file-text-o" groups="scidecs_construction.group_construction_engineer" >
+                            <field name="bill_count" widget="statinfo" string="Bills"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <field name="name" invisible="not name"/>
+                        <h1><field name="partner_id" placeholder="Subcontractor" readonly="state in ('closed', 'cancelled')" class="d-block w-100"/></h1>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="id" options="{'no_create': true}"/>
+                            <field name="title" readonly="state in ('closed', 'cancelled')"/>
+                            <field name="date" readonly="state in ('closed', 'cancelled')"/>
+                            <field name="date_end" readonly="state in ('closed', 'cancelled')"/>
+                        </group>
+                        <group groups="scidecs_construction.group_construction_engineer">
+                            <field name="amount_total"/>
+                            <field name="work_billed"/>
+                            <field name="total_billed"/>
+                            <field name="retention_held"/>
+                            <field name="advance_open"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Work" name="work">
+                            <field name="lines_open" invisible="1"/>
+                            <field name="line_ids" readonly="not lines_open">
+                                <list editable="bottom">
+                                    <field name="project_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="boq_line_id" options="{'no_create': true}" readonly="quantity_measured or quantity_billed"/>
+                                    <field name="name"/>
+                                    <field name="covers" width="120px"/>
+                                    <field name="uom_id" readonly="quantity_measured or quantity_billed"/>
+                                    <field name="quantity"/>
+                                    <field name="rate" readonly="quantity_measured or quantity_billed" groups="scidecs_construction.group_construction_engineer"/>
+                                    <field name="amount" sum="Total" groups="scidecs_construction.group_construction_engineer"/>
+                                    <field name="quantity_measured"/>
+                                    <field name="quantity_billed"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">The whole item: gangs that share the item are added up and compared with what the client was billed. One step of it, such as only the shuttering, is compared alone.</p>
+                        </page>
+                        <page string="Material Handed Over" name="material" groups="scidecs_construction.group_construction_engineer">
+                            <field name="use_ids" readonly="state in ('closed', 'cancelled')">
+                                <list editable="bottom" create="0" delete="0"><field name="company_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="date" readonly="1"/>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="quantity" readonly="1"/>
+                                    <field name="uom_id"/>
+                                    <field name="recover"/>
+                                    <field name="recover_price"/>
+                                    <field name="recover_amount" sum="Total"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'confirmed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Terms" name="terms" groups="scidecs_construction.group_construction_engineer">
+                            <group>
+                                <group string="Retention and Advance">
+                                    <field name="retention_percent" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="retention_limit" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="recovery_percent" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="over_contract" readonly="state in ('closed', 'cancelled')"/>
+                                </group>
+                                <group string="Vendor Bills">
+                                    <field name="tax_ids" widget="many2many_tags" options="{'no_create': true}" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="retention_tax_ids" widget="many2many_tags" options="{'no_create': true}" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="advance_tax_ids" widget="many2many_tags" options="{'no_create': true}" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="product_id" readonly="state in ('closed', 'cancelled')"/>
+                                </group>
+                            </group>
+                            <separator string="Deductions on Every Running Bill"/>
+                            <field name="term_deduction_ids" readonly="state in ('closed', 'cancelled')">
+                                <list editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="percent"/>
+                                    <field name="account_id" options="{'no_create': true}"/>
+                                    <field name="tax_ids" widget="many2many_tags" options="{'no_create': true}" domain="[('type_tax_use', '=', 'purchase'), ('company_id', 'parent_of', company_id)]"/>
+                                </list>
+                            </field>
+                            <separator string="Conditions"/>
+                            <field name="note" readonly="state in ('closed', 'cancelled')" placeholder="Printed on the work order"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="work_order_view_search" model="ir.ui.view">
+        <field name="name">work_order_view_search</field>
+        <field name="model">construction.work.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="project_id"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'confirmed'))]"/>
+                <filter name="by_project" string="Project" context="{'group_by': 'project_id'}"/>
+                <filter name="by_partner" string="Subcontractor" context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="work_line_view_form" model="ir.ui.view">
+        <field name="name">work_line_view_form</field>
+        <field name="model">construction.work.line</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><field name="project_id" invisible="1"/>
+                <sheet>
+                    <group>
+                        <field name="order_id"/>
+                        <field name="boq_line_id"/>
+                        <field name="name"/>
+                        <field name="uom_id"/>
+                        <field name="quantity"/>
+                        <field name="rate" groups="scidecs_construction.group_construction_engineer"/>
+                        <field name="quantity_measured"/>
+                        <field name="quantity_billed"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_work_order" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">construction.work.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Give work to a subcontractor</p><p>Choose items of the project with the subcontractor's own rate and terms. Measured work then goes on their running bills.</p></field>
+    </record>
+</odoo>
