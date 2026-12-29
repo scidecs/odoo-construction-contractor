@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="request_view_list" model="ir.ui.view">
+        <field name="name">request_view_list</field>
+        <field name="model">construction.request</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="date_needed"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="delivery" widget="badge" decoration-warning="delivery == 'part'" decoration-success="delivery == 'full'" decoration-muted="delivery == 'short'"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="request_view_form" model="ir.ui.view">
+        <field name="name">request_view_form</field>
+        <field name="model">construction.request</field>
+        <field name="arch" type="xml">
+            <form><field name="picking_count" invisible="1"/>
+                <header>
+                    <button name="action_submit" type="object" string="Send Request" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state != 'submitted'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state not in ('submitted', 'rejected', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'submitted')" confirm="Cancel this request?"/>
+                    <button name="action_cancel" type="object" string="Cancel the Rest" invisible="state != 'approved' or delivery in ('full', 'short')" confirm="Call off what is not delivered yet?" groups="scidecs_construction.group_construction_engineer"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_transfers" type="object" class="oe_stat_button" icon="fa-truck" invisible="not picking_count" groups="stock.group_stock_user">
+                            <field name="picking_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" placeholder="New request"/></h1></div>
+                    <field name="company_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="id or state != 'draft'" options="{'no_create': true}"/>
+                            <field name="date_needed" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state != 'draft'"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
+                            <field name="delivery" invisible="state != 'approved'"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'" mode="list,kanban">
+                        <list editable="bottom">
+                            <field name="company_id" column_invisible="1"/>
+                            <field name="project_id" column_invisible="1"/>
+                            <field name="product_id" options="{'no_create': true}"/>
+                            <field name="quantity"/>
+                            <field name="uom_id"/>
+                            <field name="in_store" column_invisible="parent.state not in ('draft', 'submitted')"/>
+                            <field name="delivered" column_invisible="parent.state != 'approved'"/>
+                            <field name="note"/>
+                        </list>
+                        <kanban>
+                            <templates>
+                                <t t-name="card">
+                                    <field name="product_id" class="fw-bold"/>
+                                    <div><field name="quantity"/> <field name="uom_id"/>, delivered <field name="delivered"/></div>
+                                    <field name="note" class="text-muted"/>
+                                </t>
+                            </templates>
+                        </kanban>
+                        <form>
+                            <group>
+                                <field name="company_id" invisible="1"/>
+                                <field name="project_id" invisible="1"/>
+                                <field name="product_id" options="{'no_create': true}"/>
+                                <field name="quantity"/>
+                                <field name="uom_id"/>
+                                <field name="in_store"/>
+                                <field name="note"/>
+                            </group>
+                        </form>
+                    </field>
+                    <field name="note" placeholder="Notes" readonly="state != 'draft'"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="request_view_search" model="ir.ui.view">
+        <field name="name">request_view_search</field>
+        <field name="model">construction.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="line_ids" string="Material" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="waiting" string="To Approve" domain="[('state', '=', 'submitted')]"/>
+                <filter name="coming" string="Not Delivered" domain="[('state', '=', 'approved'), ('delivery', 'not in', ('full', 'short'))]"/>
+                <filter name="by_project" string="Project" context="{'group_by': 'project_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_request" model="ir.actions.act_window">
+        <field name="name">Material Requests</field>
+        <field name="res_model">construction.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Ask for material</p><p>After approval the store gets a transfer to the site.</p></field>
+    </record>
+</odoo>

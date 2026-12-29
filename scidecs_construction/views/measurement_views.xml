@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="measurement_view_list" model="ir.ui.view">
+        <field name="name">measurement_view_list</field>
+        <field name="model">construction.measurement</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="project_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="witness" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'checked'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="measurement_view_form" model="ir.ui.view">
+        <field name="name">measurement_view_form</field>
+        <field name="model">construction.measurement</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_check" type="object" string="Check and Lock" class="btn-primary" invisible="state != 'draft'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_load" type="object" string="Add All Open Items" invisible="state != 'draft' or not project_id"/>
+                    <button name="action_cancel" type="object" string="Cancel Sheet" invisible="state != 'checked'" confirm="Take this sheet out of the measurement book?" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_cancel" type="object" string="Discard" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,checked"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="New sheet"/></h1></div>
+                    <field name="company_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="id or state != 'draft'" options="{'no_create': true}"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state != 'draft'"/>
+                            <field name="witness" readonly="state != 'draft'"/>
+                            <field name="checked_by_id" invisible="not checked_by_id"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'" mode="list,kanban">
+                        <list editable="bottom" decoration-danger="is_deduction">
+                            <field name="project_id" column_invisible="1"/>
+                            <field name="sequence" widget="handle"/>
+                            <field name="boq_line_id" options="{'no_create': true}" required="for_client"/>
+                            <field name="place"/>
+                            <field name="number"/>
+                            <field name="length"/>
+                            <field name="width"/>
+                            <field name="depth"/>
+                            <field name="is_deduction" width="70px"/>
+                            <field name="quantity"/>
+                            <field name="uom_id"/>
+                            <field name="work_line_ids" widget="many2many_tags" options="{'no_create': true}"/>
+                            <field name="for_client" string="Client" width="60px" optional="show"/>
+                        </list>
+                        <kanban>
+                            <templates>
+                                <t t-name="card">
+                                    <field name="boq_line_id" class="fw-bold"/>
+                                    <field name="place"/>
+                                    <div><field name="quantity" class="fw-bold"/> <field name="uom_id"/></div>
+                                    <field name="work_line_ids" widget="many2many_tags"/>
+                                </t>
+                            </templates>
+                        </kanban>
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="project_id" invisible="1"/>
+                                    <field name="boq_line_id" options="{'no_create': true}" required="for_client"/>
+                                    <field name="place"/>
+                                    <field name="work_line_ids" widget="many2many_tags" options="{'no_create': true}"/>
+                                    <field name="for_client"/>
+                                </group>
+                                <group>
+                                    <field name="number"/>
+                                    <field name="length"/>
+                                    <field name="width"/>
+                                    <field name="depth"/>
+                                    <field name="is_deduction"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
+                    <p class="text-muted" invisible="state != 'draft'">Leave out the sizes you don't need. For progress without sizes, type the quantity under No., for example 0.35 of a lump sum.</p>
+                    <field name="note" placeholder="Notes" readonly="state != 'draft'"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="measurement_view_search" model="ir.ui.view">
+        <field name="name">measurement_view_search</field>
+        <field name="model">construction.measurement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="line_ids" string="Item" filter_domain="[('line_ids.boq_line_id', 'ilike', self)]"/>
+                <filter name="draft" string="To Check" domain="[('state', '=', 'draft')]"/>
+                <filter name="checked" string="Checked" domain="[('state', '=', 'checked')]"/>
+                <filter name="by_project" string="Project" context="{'group_by': 'project_id'}"/>
+                <filter name="by_month" string="Month" context="{'group_by': 'date:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_measurement" model="ir.actions.act_window">
+        <field name="name">Measurement Book</field>
+        <field name="res_model">construction.measurement</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Measure the first work</p><p>One line for each part: number, length, width and height. Name the subcontractor, and the same line goes on their bill too.</p></field>
+    </record>
+</odoo>
