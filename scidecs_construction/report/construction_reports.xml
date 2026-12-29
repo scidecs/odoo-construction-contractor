@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paper_wide" model="report.paperformat">
+        <field name="name">Construction, A4 Landscape</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">32</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">27</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="report_bill" model="ir.actions.report">
+        <field name="name">Running Bill</field>
+        <field name="model">construction.bill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.bill_document</field>
+        <field name="print_report_name">'Running Bill - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_bill"/>
+        <field name="paperformat_id" ref="paper_wide"/>
+    </record>
+    <record id="report_measurement" model="ir.actions.report">
+        <field name="name">Measurement Sheet</field>
+        <field name="model">construction.measurement</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.measurement_document</field>
+        <field name="print_report_name">'Measurement Sheet - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_measurement"/>
+    </record>
+    <record id="report_work_order" model="ir.actions.report">
+        <field name="name">Work Order</field>
+        <field name="model">construction.work.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.work_order_document</field>
+        <field name="print_report_name">'Work Order - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_work_order"/>
+    </record>
+    <record id="report_variation" model="ir.actions.report">
+        <field name="name">Variation</field>
+        <field name="model">construction.variation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.variation_document</field>
+        <field name="print_report_name">'Variation - %s' % (object.number or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_variation"/>
+    </record>
+    <record id="report_boq" model="ir.actions.report">
+        <field name="name">Bill of Quantities</field>
+        <field name="model">construction.project</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.boq_document</field>
+        <field name="print_report_name">'Bill of Quantities - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_project"/>
+    </record>
+    <record id="report_daily" model="ir.actions.report">
+        <field name="name">Daily Site Report</field>
+        <field name="model">construction.daily</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">scidecs_construction.daily_document</field>
+        <field name="print_report_name">'Daily Site Report - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_daily"/>
+    </record>
+
+    <template id="bill_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;"><t t-if="o.kind == 'running'">Running Bill</t><t t-elif="o.kind == 'advance'">Advance</t><t t-else="">Release of Retention</t> <span t-field="o.name"/></h3>
+                <div style="margin-bottom: 10px;"><t t-if="o.state == 'draft'">Draft, not confirmed</t><t t-if="o.state == 'cancelled'">Cancelled</t><t t-if="o.is_final">Last bill</t></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Project</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.name"/><t t-if="o.project_id.contract_ref">, contract <span t-field="o.project_id.contract_ref"/></t></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Bill date</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;"><t t-if="o.side == 'client'">Client</t><t t-else="">Subcontractor</t></td><td style="width: 35%; padding: 1px 8px 1px 0;"><div t-field="o.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'name'], 'no_marker': true}"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;"><t t-if="o.work_order_id">Work order</t><t t-elif="o.invoice_name">Invoice</t></td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-if="o.work_order_id" t-field="o.work_order_id.name"/><span t-elif="o.invoice_name" t-field="o.invoice_name"/></td></tr>
+                </tbody></table>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead t-if="o.line_ids"><tr><th>No.</th><th>Description</th><th>Unit</th><th class="text-end">Contract</th><th class="text-end">Previous</th><th class="text-end">This Bill</th><th class="text-end">To Date</th><th class="text-end">Rate</th><th class="text-end">Previous</th><th class="text-end">This Bill</th><th class="text-end">To Date</th></tr></thead>
+                    <tbody t-if="o.line_ids">
+                        <t t-set="section" t-value="False"/>
+                        <t t-foreach="o.line_ids" t-as="line">
+                            <tr t-if="line.section_id and line.section_id != section"><td colspan="11"><b t-field="line.section_id.name"/></td></tr>
+                            <t t-set="section" t-value="line.section_id"/>
+                            <tr style="page-break-inside: avoid;">
+                                <td><span t-field="line.code"/></td><td><span t-field="line.name"/><t t-if="line.pay_percent != 100"> (<span t-out="'%g' % line.pay_percent"/>% part rate)</t></td><td><span t-field="line.uom_id"/></td>
+                                <td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity_contract"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity_before"/></td><td class="text-end" style="white-space: nowrap;"><b t-field="line.quantity"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity_to_date"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.rate"/></td>
+                                <td class="text-end" style="white-space: nowrap;"><span t-field="line.amount_before"/></td><td class="text-end" style="white-space: nowrap;"><b t-field="line.amount"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.amount_to_date"/></td>
+                            </tr>
+                        </t>
+                        <tr>
+                            <td colspan="8"><b>Work</b></td>
+                            <td class="text-end"><b t-out="sum(o.line_ids.mapped('amount_before'))" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td class="text-end"><b t-field="o.amount_work"/></td>
+                            <td class="text-end"><b t-out="sum(o.line_ids.mapped('amount_to_date'))" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table style="width: 100%; page-break-inside: avoid;"><tbody><tr style="vertical-align: top;">
+                    <td style="width: 50%; padding-right: 30px;">
+                        <table t-if="o.kind == 'running'" style="width: 100%;"><tbody>
+                            <tr t-if="o.retention_open or o.amount_retention"><td>Retention held before</td><td class="text-end"><span t-field="o.retention_open"/></td></tr>
+                            <tr t-if="o.retention_open or o.amount_retention"><td>Retention held after this bill</td><td class="text-end"><span t-out="o.retention_open - o.amount_retention" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                            <tr t-if="o.advance_before"><td>Advance open before</td><td class="text-end"><span t-field="o.advance_before"/></td></tr>
+                            <tr t-if="o.advance_before"><td>Advance open after this bill</td><td class="text-end"><span t-out="o.advance_before + o.amount_advance" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                        </tbody></table>
+                        <p t-if="o.note" t-field="o.note"/>
+                    </td>
+                    <td style="width: 50%;">
+                        <table style="width: 100%;"><tbody>
+                            <tr t-if="o.kind == 'running'"><td>Work of this bill</td><td class="text-end"><span t-field="o.amount_work"/></td></tr>
+                            <tr t-if="o.amount_retention"><td><t t-if="o.kind == 'release'">Release of retention</t><t t-else="">Retention <span t-out="'%g' % o.retention_percent"/>%</t></td><td class="text-end"><span t-field="o.amount_retention"/></td></tr>
+                            <tr t-if="o.amount_advance"><td><t t-if="o.kind == 'advance'">Advance</t><t t-else="">Recovery of advance</t></td><td class="text-end"><span t-field="o.amount_advance"/></td></tr>
+                            <tr t-foreach="o.deduction_ids" t-as="row"><td><span t-field="row.name"/></td><td class="text-end"><span t-field="row.signed"/></td></tr>
+                            <tr><td>Before tax</td><td class="text-end"><span t-field="o.amount_untaxed"/></td></tr>
+                            <tr t-if="o.amount_tax"><td>Tax</td><td class="text-end"><span t-field="o.amount_tax"/></td></tr>
+                            <tr style="border-top: 1px solid #333; font-size: 14px;"><td><b>Total</b></td><td class="text-end"><b t-field="o.amount_total"/></td></tr>
+                        </tbody></table>
+                    </td>
+                </tr></tbody></table>
+                <table style="width: 100%; margin-top: 46px; page-break-inside: avoid;"><tbody><tr><td style="width: 33%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">Prepared by</div></td><td style="width: 33%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">Checked by</div></td><td style="width: 33%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">Accepted by</div></td></tr></tbody></table>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="measurement_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;">Measurement Sheet <span t-field="o.name"/></h3>
+                <div style="margin-bottom: 10px;"><t t-if="o.state != 'checked'"><span t-field="o.state"/></t></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Project</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Date</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Measured by</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.user_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">For the client</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.witness"/></td></tr>
+                </tbody></table>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead><tr><th>Item</th><th>Where</th><th class="text-end">No.</th><th class="text-end">Length</th><th class="text-end">Width</th><th class="text-end">Height</th><th class="text-end">Quantity</th><th>Unit</th><th>Done by</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line" style="page-break-inside: avoid;">
+                            <td><span t-field="line.boq_line_id"/></td><td><t t-if="line.is_deduction">Deduct: </t><span t-field="line.place"/></td>
+                            <t t-foreach="('number', 'length', 'width', 'depth')" t-as="size"><td class="text-end"><t t-if="line[size]" t-out="'%g' % line[size]"/></td></t>
+                            <td class="text-end"><b t-field="line.quantity"/></td><td><span t-field="line.uom_id"/></td><td><t t-out="', '.join(line.work_line_ids.order_id.partner_id.mapped('name'))"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <h5>Totals</h5>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead><tr><th>Item</th><th>Unit</th><th class="text-end">Before</th><th class="text-end">This Sheet</th><th class="text-end">To Date</th><th class="text-end">Contract</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o._totals()" t-as="row" style="page-break-inside: avoid;">
+                            <td><t t-out="row['item'].display_name"/></td><td><t t-out="row['item'].uom_id.name"/></td>
+                            <td class="text-end"><t t-out="'{:,.3f}'.format(row['before'])"/></td><td class="text-end"><b t-out="'{:,.3f}'.format(row['quantity'])"/></td><td class="text-end"><t t-out="'{:,.3f}'.format(row['before'] + row['quantity'])"/></td>
+                            <td class="text-end"><t t-out="'{:,.3f}'.format(row['item'].quantity_revised)"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p t-if="o.note" t-field="o.note"/>
+                <table style="width: 100%; margin-top: 46px; page-break-inside: avoid;"><tbody><tr><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the contractor</div></td><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the client</div></td></tr></tbody></table>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="work_order_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;">Work Order <span t-field="o.name"/></h3>
+                <div style="margin-bottom: 10px;"><span t-field="o.title"/></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Project</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Date</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Subcontractor</td><td style="width: 35%; padding: 1px 8px 1px 0;"><div t-field="o.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'name'], 'no_marker': true}"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">To be finished by</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date_end"/></td></tr>
+                </tbody></table>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead><tr><th>Work</th><th class="text-end">Quantity</th><th>Unit</th><th class="text-end" groups="scidecs_construction.group_construction_engineer">Rate</th><th class="text-end" groups="scidecs_construction.group_construction_engineer">Amount</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line" style="page-break-inside: avoid;"><td><span t-field="line.name"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity"/></td><td><span t-field="line.uom_id"/></td><td class="text-end" groups="scidecs_construction.group_construction_engineer"><span t-field="line.rate"/></td><td class="text-end" groups="scidecs_construction.group_construction_engineer"><span t-field="line.amount"/></td></tr>
+                        <tr groups="scidecs_construction.group_construction_engineer"><td colspan="4"><b>Total without tax</b></td><td class="text-end"><b t-field="o.amount_total"/></td></tr>
+                    </tbody>
+                </table>
+                <div groups="scidecs_construction.group_construction_engineer">
+                    <t t-if="o.retention_percent">Retention: <span t-out="'%g' % o.retention_percent"/>% of every bill<t t-if="o.retention_limit">, up to <span t-out="'%g' % o.retention_limit"/>% of the order value</t>.<br/></t>
+                    <t t-if="o.recovery_percent">Advance: recovered with <span t-out="'%g' % o.recovery_percent"/>% of every bill.<br/></t>
+                    <t t-foreach="o.term_deduction_ids" t-as="row"><span t-field="row.name"/>: <span t-out="'%g' % row.percent"/>% of every bill.<br/></t>
+                    Bills are made from the measurement book.
+                </div>
+                <p groups="scidecs_construction.group_construction_engineer" t-if="o.note" style="margin-top: 8px;" t-field="o.note"/>
+                <table style="width: 100%; margin-top: 46px; page-break-inside: avoid;"><tbody><tr><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the contractor</div></td><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the subcontractor</div></td></tr></tbody></table>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="variation_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;">Variation <span t-field="o.number"/></h3>
+                <div style="margin-bottom: 10px;"><span t-field="o.name"/></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Project</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Date</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Client</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.partner_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Instruction</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.client_ref"/></td></tr>
+                </tbody></table>
+                <p t-if="o.reason" t-field="o.reason"/>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead><tr><th>No.</th><th>Description</th><th class="text-end">More or Less</th><th>Unit</th><th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line" style="page-break-inside: avoid;"><td><span t-field="line.code"/></td><td><span t-field="line.name"/><t t-if="not line.boq_line_id or line.boq_line_id.is_extra"> (new)</t></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity"/></td><td><span t-field="line.uom_id"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.rate"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.amount"/></td></tr>
+                        <tr><td colspan="5"><b>Change of the contract, without tax</b></td><td class="text-end"><b t-field="o.amount"/></td></tr>
+                    </tbody>
+                </table>
+                <p t-if="o.extra_days">Extra time: <b t-field="o.extra_days"/> days.</p>
+                <table style="width: 100%; margin-top: 46px; page-break-inside: avoid;"><tbody><tr><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the contractor</div></td><td style="width: 50%; padding-right: 24px;"><div style="border-top: 1px solid #333; padding-top: 3px;">For the client</div></td></tr></tbody></table>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="boq_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;">Bill of Quantities</h3>
+                <div style="margin-bottom: 10px;"><span t-field="o.name"/> <span t-field="o.code"/></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Client</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.partner_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Contract</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.contract_ref"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Site</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.address"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Start and end</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date_start"/> <t t-if="o.date_end">to <span t-field="o.date_end"/></t></td></tr>
+                </tbody></table>
+                <table class="table table-sm" style="font-size: 11px;">
+                    <thead><tr><th>No.</th><th>Description</th><th>Unit</th><th class="text-end">Quantity</th><th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        <t t-foreach="o._sections()" t-as="group">
+                            <tr t-if="group['name']"><td colspan="6"><b t-out="group['name']"/></td></tr>
+                            <tr t-foreach="group['lines']" t-as="line" style="page-break-inside: avoid;"><td><span t-field="line.code"/></td><td><span t-field="line.name"/></td><td><span t-field="line.uom_id"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.quantity_revised"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.rate"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="line.amount_revised"/></td></tr>
+                            <tr t-if="group['name']"><td colspan="5" class="text-end">Total <t t-out="group['name']"/></td><td class="text-end"><b t-out="sum(group['lines'].mapped('amount_revised'))" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                        </t>
+                        <tr style="font-size: 13px;"><td colspan="5"><b>Total without tax</b></td><td class="text-end"><b t-field="o.amount_revised"/></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="daily_document">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="o"><t t-call="web.external_layout"><t t-set="o" t-value="o"/>
+            <div class="page" style="font-size: 12px;">
+                <h3 style="margin: 0 0 2px 0;">Daily Site Report</h3>
+                <div style="margin-bottom: 10px;"><span t-field="o.name"/></div>
+                <table style="width: 100%; margin-bottom: 10px;"><tbody>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Project</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.project_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Date</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.date"/>, <span t-field="o.shift"/></td></tr>
+                    <tr style="vertical-align: top;"><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Reported by</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.user_id.name"/></td><td style="width: 15%; color: #555; padding: 1px 8px 1px 0;">Weather</td><td style="width: 35%; padding: 1px 8px 1px 0;"><span t-field="o.weather"/></td></tr>
+                </tbody></table>
+                <p t-if="o.work_done"><b>Work done</b><br/><span t-field="o.work_done"/></p>
+                <p t-if="o.delay"><b>Delays</b><br/><span t-field="o.delay"/></p>
+                <p t-if="o.hours_lost">Hours lost: <span t-field="o.hours_lost"/></p>
+                <t t-if="o.labour_ids">
+                    <h5>People</h5>
+                <table class="table table-sm" style="font-size: 11px;">
+                        <thead><tr><th>Trade</th><th>Subcontractor</th><th class="text-end">People</th><th class="text-end">Hours Each</th><th class="text-end">Overtime Each</th></tr></thead>
+                        <tbody><tr t-foreach="o.labour_ids" t-as="row" style="page-break-inside: avoid;"><td><span t-field="row.trade_id"/></td><td><span t-field="row.work_order_id.partner_id.name"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.people"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.hours"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.overtime"/></td></tr></tbody>
+                    </table>
+                </t>
+                <t t-if="o.machine_ids">
+                    <h5>Machines</h5>
+                <table class="table table-sm" style="font-size: 11px;">
+                        <thead><tr><th>Machine</th><th class="text-end">Working Hours</th><th class="text-end">Idle Hours</th><th class="text-end">Fuel (Litres)</th><th>Note</th></tr></thead>
+                        <tbody><tr t-foreach="o.machine_ids" t-as="row" style="page-break-inside: avoid;"><td><span t-field="row.machine_id"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.hours"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.idle_hours"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.fuel"/></td><td><span t-field="row.note"/></td></tr></tbody>
+                    </table>
+                </t>
+                <t t-if="o.use_ids">
+                    <h5>Material used</h5>
+                <table class="table table-sm" style="font-size: 11px;">
+                        <thead><tr><th>Material</th><th class="text-end">Quantity</th><th>Unit</th><th>Item</th></tr></thead>
+                        <tbody><tr t-foreach="o.use_ids" t-as="row" style="page-break-inside: avoid;"><td><span t-field="row.product_id"/></td><td class="text-end" style="white-space: nowrap;"><span t-field="row.quantity"/></td><td><span t-field="row.uom_id"/></td><td><span t-field="row.boq_line_id"/></td></tr></tbody>
+                    </table>
+                </t>
+                <p t-if="o.safety"><b>Safety and visitors</b><br/><span t-field="o.safety"/></p>
+                <p t-if="o.plan"><b>Plan for tomorrow</b><br/><span t-field="o.plan"/></p>
+                <t t-if="o.photo_ids">
+                    <h5>Photos</h5>
+                    <div>
+                        <div t-foreach="o.photo_ids" t-as="photo" style="display: inline-block; width: 48%; margin: 0 1% 10px 0; vertical-align: top; page-break-inside: avoid;">
+                            <img t-att-src="image_data_uri(photo.image)" alt="Site photo" style="width: 100%; max-height: 260px; object-fit: contain;"/>
+                            <div t-field="photo.name"/>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t></t></t>
+    </template>
+</odoo>

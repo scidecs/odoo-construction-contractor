@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_scidecs_construction_root" name="Construction" sequence="70" groups="group_construction_site"
+              web_icon="scidecs_construction,static/description/icon.png"/>
+    <menuitem id="menu_project" name="Projects" parent="menu_scidecs_construction_root" action="action_project" sequence="10"/>
+    <menuitem id="menu_site" name="Site" parent="menu_scidecs_construction_root" sequence="20"/>
+    <menuitem id="menu_daily" name="Daily Reports" parent="menu_site" action="action_daily" sequence="10"/>
+    <menuitem id="menu_measurement" name="Measurement Book" parent="menu_site" action="action_measurement" sequence="20"/>
+    <menuitem id="menu_request" name="Material Requests" parent="menu_site" action="action_request" sequence="30"/>
+    <menuitem id="menu_photo" name="Photos" parent="menu_site" action="action_photo" sequence="40"/>
+    <menuitem id="menu_contract" name="Bills" parent="menu_scidecs_construction_root" sequence="30" groups="group_construction_engineer"/>
+    <menuitem id="menu_bill_client" name="Client Bills" parent="menu_contract" action="action_bill_client" sequence="10"/>
+    <menuitem id="menu_bill_sub" name="Subcontractor Bills" parent="menu_contract" action="action_bill_sub" sequence="20"/>
+    <menuitem id="menu_variation" name="Variations" parent="menu_contract" action="action_variation" sequence="30"/>
+    <menuitem id="menu_work_order" name="Work Orders" parent="menu_contract" action="action_work_order" sequence="40"/>
+    <menuitem id="menu_reports" name="Reports" parent="menu_scidecs_construction_root" sequence="40" groups="group_construction_engineer"/>
+    <menuitem id="menu_ahead" name="Billed Ahead of the Client" parent="menu_reports" action="action_ahead" sequence="10"/>
+    <menuitem id="menu_retention" name="Retention Due" parent="menu_reports" action="action_retention" sequence="20"/>
+    <menuitem id="menu_items" name="Items" parent="menu_reports" action="action_items" sequence="30"/>
+    <menuitem id="menu_cost" name="Costs" parent="menu_reports" action="action_cost" sequence="40" groups="group_construction_manager"/>
+    <menuitem id="menu_labour" name="People on Site" parent="menu_reports" action="action_labour" sequence="50"/>
+    <menuitem id="menu_machine_log" name="Machine Hours" parent="menu_reports" action="action_machine_log" sequence="60"/>
+    <menuitem id="menu_setup" name="Settings" parent="menu_scidecs_construction_root" sequence="90" groups="group_construction_engineer"/>
+    <menuitem id="menu_trade" name="Trades" parent="menu_setup" action="action_trade" sequence="10"/>
+    <menuitem id="menu_machine" name="Machines" parent="menu_setup" action="action_machine" sequence="20"/>
+    <menuitem id="menu_accounts" name="Accounts" parent="menu_setup" action="action_settings" sequence="30" groups="group_construction_manager"/>
+</odoo>
