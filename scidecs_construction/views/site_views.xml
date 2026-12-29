@@ -348,7 +348,7 @@
             <form create="0" edit="0" delete="0">
                 <sheet>
                     <field name="image" widget="image"/>
-                    <group><field name="name"/><field name="daily_id"/><field name="boq_line_id"/></group>
+                    <group><field name="project_id" invisible="1"/><field name="name"/><field name="daily_id"/><field name="boq_line_id"/></group>
                 </sheet>
             </form>
         </field>
