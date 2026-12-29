@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bill_view_list" model="ir.ui.view">
+        <field name="name">bill_view_list</field>
+        <field name="model">construction.bill</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="status in ('credited', 'cancelled')">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="kind" optional="show"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_work" optional="show"/>
+                <field name="amount_retention" optional="show"/>
+                <field name="amount_advance" optional="hide"/>
+                <field name="amount_tax" optional="hide"/>
+                <field name="amount_total"/>
+                <field name="net_total" sum="Total" optional="show"/>
+                <field name="invoice_name" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="status" widget="badge" decoration-info="status in ('draft', 'invoice_draft')" decoration-warning="status in ('confirmed', 'part_credited')" decoration-success="status in ('posted', 'paid')" decoration-muted="status in ('nothing', 'credited', 'cancelled')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="bill_view_form" model="ir.ui.view">
+        <field name="name">bill_view_form</field>
+        <field name="model">construction.bill</field>
+        <field name="arch" type="xml">
+            <form><field name="move_count" invisible="1"/>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_refresh" type="object" string="Refresh from Measurement Book" invisible="state != 'draft' or not id or kind != 'running'"/>
+                    <button name="action_invoice" type="object" string="Create Invoice" class="btn-primary" invisible="status != 'confirmed' or side != 'client'"/>
+                    <button name="action_invoice" type="object" string="Create Vendor Bill" class="btn-primary" invisible="status != 'confirmed' or side != 'subcontract'"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="status not in ('confirmed', 'nothing', 'invoice_draft')" confirm="A draft invoice of this bill will be cancelled. Go on?" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="status not in ('draft', 'confirmed', 'nothing', 'invoice_draft') or not id" confirm="Cancel this bill?" groups="scidecs_construction.group_construction_manager"/>
+                    <field name="state" invisible="1"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,confirmed,posted,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="not move_count" groups="account.group_account_invoice,account.group_account_readonly">
+                            <field name="move_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="alert alert-info" role="alert" invisible="status not in ('part_credited', 'credited')">
+                        Credited in Invoicing: <field name="amount_credited" class="fw-bold"/>.
+                        <span invisible="status != 'credited'">This bill no longer counts, and its quantities come back on the next one.</span>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="side" readonly="id" invisible="1"/>
+                            <field name="kind" readonly="id"/>
+                            <field name="project_id" readonly="id" options="{'no_create': true}"/>
+                            <field name="work_order_id" readonly="id" invisible="side != 'subcontract'" required="side == 'subcontract'" options="{'no_create': true}"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="vendor_ref" invisible="side != 'subcontract'" readonly="state != 'draft'"/>
+                            <field name="is_final" invisible="kind != 'running'" readonly="state != 'draft'"/>
+                            <field name="amount_given" invisible="kind == 'running'" readonly="state != 'draft'"/>
+                            <field name="invoice_name" invisible="not invoice_name"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Items" name="items" invisible="kind != 'running'">
+                            <p class="text-muted" invisible="id">Save, and the items come from the measurement book.</p>
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <tree editable="bottom" create="0" delete="0" limit="200">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="quantity_contract" optional="show"/>
+                                    <field name="quantity_limit" optional="hide"/>
+                                    <field name="quantity_before"/>
+                                    <field name="quantity_to_date"/>
+                                    <field name="quantity" decoration-bf="1"/>
+                                    <field name="rate"/>
+                                    <field name="pay_percent" optional="show"/>
+                                    <field name="amount_to_date" sum="To date" optional="show"/>
+                                    <field name="amount" sum="This bill"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="hide"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Deductions" name="deductions" invisible="kind != 'running'">
+                            <field name="deduction_ids" readonly="state != 'draft'">
+                                <tree editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="use_id" column_invisible="1"/>
+                                    <field name="name" readonly="use_id"/>
+                                    <field name="way" readonly="use_id"/>
+                                    <field name="percent" readonly="use_id"/>
+                                    <field name="typed_amount" readonly="use_id or percent"/>
+                                    <field name="account_id" options="{'no_create': true}"/>
+                                    <field name="tax_ids" widget="many2many_tags" options="{'no_create': true}" domain="[('type_tax_use', '=', parent.side == 'client' and 'sale' or 'purchase'), ('company_id', 'parent_of', company_id)]"/>
+                                    <field name="signed" sum="Total"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note" placeholder="Printed on the bill"/></page>
+                    </notebook>
+                    <group>
+                        <group invisible="kind != 'running'">
+                            <field name="retention_percent" readonly="state != 'draft'"/>
+                            <field name="retention_open" invisible="not retention_open"/>
+                            <field name="retained_before" invisible="not retention_cap or retained_before == retention_open"/>
+                            <field name="retention_cap" invisible="not retention_cap"/>
+                            <field name="advance_before" invisible="not advance_before"/>
+                            <field name="recovery" readonly="state != 'draft' or is_final" invisible="not advance_before"/>
+                        </group>
+                        <group class="oe_subtotal_footer">
+                            <field name="amount_work" invisible="kind != 'running'"/>
+                            <field name="amount_retention" invisible="not amount_retention"/>
+                            <field name="amount_advance" invisible="not amount_advance"/>
+                            <field name="amount_deduction" invisible="not amount_deduction"/>
+                            <field name="amount_untaxed"/>
+                            <field name="amount_tax"/>
+                            <field name="amount_total" class="fw-bold fs-4"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="activity_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+
+    <record id="bill_view_pivot" model="ir.ui.view">
+        <field name="name">bill_view_pivot</field>
+        <field name="model">construction.bill</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="project_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="net_work" type="measure"/>
+                <field name="net_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="bill_view_search" model="ir.ui.view">
+        <field name="name">bill_view_search</field>
+        <field name="model">construction.bill</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('invoice_name', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <field name="work_order_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="to_invoice" string="To Invoice" domain="[('status', '=', 'confirmed')]"/>
+                <filter name="unpaid" string="Not Paid" domain="[('status', 'in', ('posted', 'part_credited'))]"/>
+                <filter name="counts" string="Valid Bills" domain="[('counts', '=', True)]"/>
+                <filter name="by_project" string="Project" context="{'group_by': 'project_id'}"/>
+                <filter name="by_partner" string="Client or Subcontractor" context="{'group_by': 'partner_id'}"/>
+                <filter name="by_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                <filter name="by_month" string="Month" context="{'group_by': 'date:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_bill_client" model="ir.actions.act_window">
+        <field name="name">Client Bills</field>
+        <field name="res_model">construction.bill</field>
+        <field name="view_mode">tree,form,pivot</field>
+        <field name="context">{'default_side': 'client'}</field>
+        <field name="domain">[('side', '=', 'client')]</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Make the first running bill</p><p>Open a project and press New Running Bill. The quantities come from the measurement book.</p></field>
+    </record>
+
+    <record id="action_bill_sub" model="ir.actions.act_window">
+        <field name="name">Subcontractor Bills</field>
+        <field name="res_model">construction.bill</field>
+        <field name="view_mode">tree,form,pivot</field>
+        <field name="context">{'default_side': 'subcontract'}</field>
+        <field name="domain">[('side', '=', 'subcontract')]</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No subcontractor bills yet</p><p>Open a work order and press New Running Bill. The quantities come from the same measurement book.</p></field>
+    </record>
+
+    <record id="move_view_form" model="ir.ui.view">
+        <field name="name">move_view_form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_date']" position="after">
+                <field name="construction_bill_id" string="Running Bill" invisible="not construction_bill_id" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="construction_project_id" invisible="construction_bill_id or move_type not in ('in_invoice', 'in_refund', 'in_receipt')" options="{'no_create': true}" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="construction_cost_kind" invisible="construction_bill_id or not construction_project_id" groups="scidecs_construction.group_construction_engineer"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

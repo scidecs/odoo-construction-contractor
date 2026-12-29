@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_boq_line_open" model="ir.actions.server">
+        <field name="name">Item</field>
+        <field name="model_id" ref="model_construction_boq_line"/>
+        <field name="state">code</field>
+        <field name="code">action = {"type": "ir.actions.act_window", "name": "Item", "res_model": "construction.boq.line", "res_id": env.context.get("boq_line_id") or record.id, "view_mode": "form", "views": [(False, "form")], "target": "new"}</field>
+    </record>
+
+    <record id="project_view_kanban" model="ir.ui.view">
+        <field name="name">project_view_kanban</field>
+        <field name="model">construction.project</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0" group_create="0" group_edit="0" group_delete="0"><field name="amount_ahead" invisible="1"/><field name="amount_beyond" invisible="1"/>
+                <field name="currency_id"/>
+                <field name="amount_ahead" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="amount_beyond" groups="scidecs_construction.group_construction_engineer"/>
+                <templates>
+                    <t t-name="kanban-box"><div class="oe_kanban_global_click">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <div class="text-muted"><field name="code"/> <field name="partner_id"/></div>
+                        <field name="progress" widget="progressbar" class="mt-2"/>
+                        <div class="d-flex justify-content-between mt-2" groups="scidecs_construction.group_construction_engineer">
+                            <span>Contract</span><field name="amount_revised" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <div class="d-flex justify-content-between" groups="scidecs_construction.group_construction_engineer">
+                            <span>Done, not billed</span><field name="amount_to_bill" widget="monetary"/>
+                        </div>
+                        <div class="d-flex justify-content-between" groups="scidecs_construction.group_construction_engineer">
+                            <span>Retention held</span><field name="retention_held" widget="monetary"/>
+                        </div>
+                        <div groups="scidecs_construction.group_construction_engineer" class="mt-1">
+                            <span class="badge text-bg-warning" invisible="not amount_ahead">Billed ahead <field name="amount_ahead" widget="monetary"/></span>
+                            <span class="badge text-bg-danger ms-1" invisible="not amount_beyond">Needs a variation</span>
+                        </div>
+                    </div></t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="project_view_list" model="ir.ui.view">
+        <field name="name">project_view_list</field>
+        <field name="model">construction.project</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_revised" groups="scidecs_construction.group_construction_engineer" string="Contract" sum="Total" optional="show"/>
+                <field name="progress" string="Done %" optional="show"/>
+                <field name="amount_done" groups="scidecs_construction.group_construction_engineer" sum="Total" optional="hide"/>
+                <field name="work_billed" groups="scidecs_construction.group_construction_engineer" optional="show"/>
+                <field name="retention_held" groups="scidecs_construction.group_construction_engineer" optional="show"/>
+                <field name="retention_due_on" optional="hide"/>
+                <field name="amount_ahead" groups="scidecs_construction.group_construction_engineer" string="Billed Ahead" optional="hide"/>
+                <field name="cost_total" groups="scidecs_construction.group_construction_manager" optional="hide"/>
+                <field name="profit_done" groups="scidecs_construction.group_construction_manager" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'estimate'" decoration-success="state == 'running'" decoration-warning="state == 'finished'" decoration-muted="state in ('closed', 'cancelled')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="project_view_form" model="ir.ui.view">
+        <field name="name">project_view_form</field>
+        <field name="model">construction.project</field>
+        <field name="arch" type="xml">
+            <form><field name="amount_ahead" invisible="1"/><field name="amount_beyond" invisible="1"/><field name="difference_labour" invisible="1"/><field name="difference_machine" invisible="1"/><field name="difference_material" invisible="1"/><field name="difference_other" invisible="1"/><field name="difference_subcontract" invisible="1"/><field name="profit_billed" invisible="1"/><field name="profit_done" invisible="1"/><field name="profit_planned" invisible="1"/><field name="retention_held" invisible="1"/>
+                <header>
+                    <button name="action_start" type="object" string="Contract Won, Start" class="btn-primary" invisible="state != 'estimate'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_new_bill" type="object" string="New Running Bill" class="btn-primary" invisible="state not in ('running', 'finished')" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_advance" type="object" string="Bill an Advance" invisible="state != 'running'" groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_release" type="object" string="Release Retention" invisible="state not in ('running', 'finished') or not retention_held" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_finish" type="object" string="Work Finished" invisible="state != 'running'" confirm="Is all work finished? The defects period starts today." groups="scidecs_construction.group_construction_engineer"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'finished'" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_resume" type="object" string="Open Again" invisible="state not in ('finished', 'closed', 'cancelled')" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_back_to_estimate" type="object" string="Back to Estimate" invisible="state != 'running'" groups="scidecs_construction.group_construction_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('estimate', 'running')" confirm="Cancel this project?" groups="scidecs_construction.group_construction_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="estimate,running,finished,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_items" type="object" class="oe_stat_button" icon="fa-list"  >
+                            <field name="item_count" widget="statinfo" string="Items"/>
+                        </button>
+                        <button name="action_measurements" type="object" class="oe_stat_button" icon="fa-pencil-square-o"  >
+                            <field name="measurement_count" widget="statinfo" string="Measurements"/>
+                        </button>
+                        <button name="action_bills" type="object" class="oe_stat_button" icon="fa-file-text-o" groups="scidecs_construction.group_construction_engineer" >
+                            <field name="bill_count" widget="statinfo" string="Bills"/>
+                        </button>
+                        <button name="action_variations" type="object" class="oe_stat_button" icon="fa-exchange" groups="scidecs_construction.group_construction_engineer" >
+                            <field name="variation_count" widget="statinfo" string="Variations"/>
+                        </button>
+                        <button name="action_work_orders" type="object" class="oe_stat_button" icon="fa-users"  >
+                            <field name="work_order_count" widget="statinfo" string="Work Orders"/>
+                        </button>
+                        <button name="action_daily" type="object" class="oe_stat_button" icon="fa-calendar-check-o"  >
+                            <field name="daily_count" widget="statinfo" string="Daily Reports"/>
+                        </button>
+                        <button name="action_requests" type="object" class="oe_stat_button" icon="fa-truck"  >
+                            <field name="request_count" widget="statinfo" string="Requests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="state == 'closed'" placeholder="Project, for example: Lake View Villa"/></h1>
+                        <field name="code" invisible="not code"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not amount_ahead" groups="scidecs_construction.group_construction_engineer">
+                        Subcontractors billed ahead of your bills to the client: <field name="amount_ahead" class="fw-bold"/>.
+                        <button name="action_ahead" type="object" string="Show the items" class="btn-link p-0 align-baseline"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not amount_beyond" groups="scidecs_construction.group_construction_engineer">
+                        Work worth <field name="amount_beyond" class="fw-bold"/> was measured beyond the contract. It can be billed after a variation is approved.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state in ('closed', 'cancelled')"/>
+                            <field name="contract_ref" readonly="state == 'closed'"/>
+                            <field name="address" readonly="state == 'closed'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="member_ids" widget="many2many_tags_avatar"/>
+                        </group>
+                        <group>
+                            <field name="date_start" readonly="state == 'closed'"/>
+                            <field name="date_end" readonly="state == 'closed'"/>
+                            <field name="extension_days" invisible="not extension_days"/>
+                            <field name="date_end_new" invisible="not extension_days"/>
+                            <field name="finished_on" invisible="not finished_on"/>
+                            <field name="retention_due_on" invisible="not finished_on"/>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bill of Quantities" name="items">
+                            <div class="mb-2" invisible="state != 'estimate'">
+                                <button name="action_paste" type="object" string="Paste from a Spreadsheet" class="btn-secondary" groups="scidecs_construction.group_construction_engineer"/>
+                            </div>
+                            <field name="line_ids" readonly="state != 'estimate'" context="{'default_project_id': id}">
+                                <tree editable="bottom" limit="100">
+                                    <field name="project_state" column_invisible="1"/>
+                                    <field name="project_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="section_id" context="{'default_project_id': project_id}" optional="show"/>
+                                    <field name="code" optional="show"/>
+                                    <field name="name" widget="text"/>
+                                    <field name="uom_id" readonly="project_state != 'estimate'" options="{'no_open': true}"/>
+                                    <field name="quantity" readonly="project_state != 'estimate'"/>
+                                    <field name="quantity_variation" optional="show"/>
+                                    <field name="rate" readonly="project_state != 'estimate'" groups="scidecs_construction.group_construction_engineer"/>
+                                    <field name="amount" string="Amount" sum="Contract" groups="scidecs_construction.group_construction_engineer"/>
+                                    <field name="quantity_measured" optional="show"/>
+                                    <field name="quantity_billed" string="Billed" optional="show"/>
+                                    <field name="progress" optional="hide"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                    <button name="%(action_boq_line_open)d" type="action" string="Rate" title="Rate analysis and details" context="{'boq_line_id': id}" invisible="not id"/>
+                                </tree>
+                                <kanban>
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="kanban-box"><div class="oe_kanban_global_click">
+                                            <div><field name="code" class="fw-bold"/> <field name="name"/></div>
+                                            <div class="d-flex justify-content-between text-muted">
+                                                <span><field name="quantity_measured"/> of <field name="quantity_revised"/> <field name="uom_id"/></span>
+                                                <field name="amount" widget="monetary" groups="scidecs_construction.group_construction_engineer"/>
+                                            </div>
+                                        </div></t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <field name="project_id" invisible="1"/>
+                                        <field name="company_id" invisible="1"/>
+                                        <field name="project_state" invisible="1"/>
+                                        <field name="section_id"/>
+                                        <field name="code"/>
+                                        <field name="name"/>
+                                        <field name="uom_id" readonly="project_state != 'estimate'"/>
+                                        <field name="quantity" readonly="project_state != 'estimate'"/>
+                                        <field name="rate" readonly="project_state != 'estimate'" groups="scidecs_construction.group_construction_engineer"/>
+                                        <field name="quantity_measured"/>
+                                        <field name="quantity_billed"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Money" name="money" groups="scidecs_construction.group_construction_engineer">
+                            <group>
+                                <group string="Contract">
+                                    <field name="amount_contract"/>
+                                    <field name="amount_variation"/>
+                                    <field name="amount_revised"/>
+                                    <field name="amount_done"/>
+                                    <field name="amount_beyond" invisible="not amount_beyond"/>
+                                </group>
+                                <group string="Bills to the Client">
+                                    <field name="work_billed"/>
+                                    <field name="amount_to_bill"/>
+                                    <field name="total_billed"/>
+                                    <field name="retention_held"/>
+                                    <field name="advance_open"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Cost and Profit" name="cost" groups="scidecs_construction.group_construction_manager">
+                            <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead><tr><th>Cost</th><th class="text-end">Budget</th><th class="text-end">Allowed for Work Done</th><th class="text-end">Actual</th><th class="text-end">Difference</th></tr></thead>
+                                <tbody>
+                                <tr>
+                                    <td>Material</td>
+                                    <td class="text-end"><field name="budget_material" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_material" nolabel="1"/></td>
+                                    <td class="text-end"><field name="actual_material" nolabel="1"/></td>
+                                    <td class="text-end"><field name="difference_material" nolabel="1" decoration-danger="difference_material &lt; 0"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Labour</td>
+                                    <td class="text-end"><field name="budget_labour" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_labour" nolabel="1"/></td>
+                                    <td class="text-end"><field name="actual_labour" nolabel="1"/></td>
+                                    <td class="text-end"><field name="difference_labour" nolabel="1" decoration-danger="difference_labour &lt; 0"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Machine</td>
+                                    <td class="text-end"><field name="budget_machine" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_machine" nolabel="1"/></td>
+                                    <td class="text-end"><field name="actual_machine" nolabel="1"/></td>
+                                    <td class="text-end"><field name="difference_machine" nolabel="1" decoration-danger="difference_machine &lt; 0"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Subcontract</td>
+                                    <td class="text-end"><field name="budget_subcontract" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_subcontract" nolabel="1"/></td>
+                                    <td class="text-end"><field name="actual_subcontract" nolabel="1"/></td>
+                                    <td class="text-end"><field name="difference_subcontract" nolabel="1" decoration-danger="difference_subcontract &lt; 0"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Other or not split</td>
+                                    <td class="text-end"><field name="budget_other" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_other" nolabel="1"/></td>
+                                    <td class="text-end"><field name="actual_other" nolabel="1"/></td>
+                                    <td class="text-end"><field name="difference_other" nolabel="1" decoration-danger="difference_other &lt; 0"/></td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td>Total</td>
+                                    <td class="text-end"><field name="budget_total" nolabel="1"/></td>
+                                    <td class="text-end"><field name="earned_total" nolabel="1"/></td>
+                                    <td class="text-end"><field name="cost_total" nolabel="1"/></td>
+                                    <td/>
+                                </tr>
+                                </tbody>
+                            </table>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="amount_done"/>
+                                    <field name="client_deductions"/>
+                                    <field name="cost_total"/>
+                                    <field name="profit_done" class="fw-bold" decoration-danger="profit_done &lt; 0"/>
+                                </group>
+                                <group>
+                                    <field name="profit_billed" decoration-danger="profit_billed &lt; 0"/>
+                                    <field name="profit_planned" decoration-danger="profit_planned &lt; 0"/>
+                                </group>
+                            </group>
+                            <button name="action_costs" type="object" string="All Cost Entries" class="btn-secondary"/>
+                            <p class="text-muted mt-2">The budget comes from the rate analysis of the items. Material counts when it is used on site, people and machines from the daily reports, subcontractors from their bills, and vendor bills when this project is chosen on them.</p>
+                        </page>
+                        <page string="Terms" name="terms" groups="scidecs_construction.group_construction_engineer">
+                            <group>
+                                <group string="Retention and Advance">
+                                    <field name="retention_percent" readonly="state == 'closed'"/>
+                                    <field name="retention_limit" readonly="state == 'closed'"/>
+                                    <field name="defects_months" readonly="state == 'closed'"/>
+                                    <field name="recovery_percent" readonly="state == 'closed'"/>
+                                    <field name="over_contract" readonly="state == 'closed'"/>
+                                </group>
+                                <group string="Invoices">
+                                    <field name="tax_ids" readonly="state == 'closed'" widget="many2many_tags" options="{'no_create': true}"/>
+                                    <field name="retention_tax_ids" readonly="state == 'closed'" widget="many2many_tags" options="{'no_create': true}"/>
+                                    <field name="advance_tax_ids" readonly="state == 'closed'" widget="many2many_tags" options="{'no_create': true}"/>
+                                    <field name="product_id" readonly="state == 'closed'"/>
+                                    <field name="analytic_account_id" readonly="state == 'closed'"/>
+                                </group>
+                            </group>
+                            <separator string="Deductions on Every Running Bill"/>
+                            <field name="term_deduction_ids" readonly="state == 'closed'">
+                                <tree editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="percent"/>
+                                    <field name="account_id" options="{'no_create': true}"/>
+                                    <field name="tax_ids" widget="many2many_tags" options="{'no_create': true}" domain="[('type_tax_use', '=', 'sale'), ('company_id', 'parent_of', company_id)]"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Site Stock" name="stock">
+                            <group>
+                                <field name="warehouse_id" readonly="state == 'closed'" options="{'no_create': true}"/>
+                                <field name="location_id"/>
+                            </group>
+                            <button name="action_site_stock" type="object" string="Stock on Site" class="btn-secondary" invisible="not location_id" groups="stock.group_stock_user"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="activity_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+
+    <record id="project_view_search" model="ir.ui.view">
+        <field name="name">project_view_search</field>
+        <field name="model">construction.project</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('contract_ref', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <filter name="open" string="Not Closed" domain="[('state', 'not in', ('closed', 'cancelled'))]"/>
+                <filter name="mine" string="My Projects" domain="['|', ('user_id', '=', uid), ('member_ids', 'in', [uid])]"/>
+                <separator/>
+                <filter name="ahead" string="Billed Ahead of the Client" domain="[('amount_ahead', '&gt;', 0)]" groups="scidecs_construction.group_construction_engineer"/>
+                <filter name="beyond" string="Needs a Variation" domain="[('amount_beyond', '&gt;', 0)]" groups="scidecs_construction.group_construction_engineer"/>
+                <filter name="retention_due" string="Retention Due" domain="[('state', '=', 'finished'), ('retention_due_on', '&lt;=', context_today().strftime('%Y-%m-%d'))]" groups="scidecs_construction.group_construction_engineer"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="by_state" string="Stage" context="{'group_by': 'state'}"/>
+                <filter name="by_client" string="Client" context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_project" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="res_model">construction.project</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add your first project</p><p>Give it a name, paste the bill of quantities from your spreadsheet, and set retention and advance under Terms. Then press Contract Won, Start.</p></field>
+    </record>
+
+    <record id="action_retention" model="ir.actions.act_window">
+        <field name="name">Retention Due</field>
+        <field name="res_model">construction.project</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_retention_due': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No retention is due</p><p>A finished project appears here when its defects period is over.</p></field>
+    </record>
+</odoo>

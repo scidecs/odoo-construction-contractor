@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_construction_project" model="ir.sequence">
+        <field name="name">Construction Project</field>
+        <field name="code">construction.project</field>
+        <field name="prefix">P</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_construction_measurement" model="ir.sequence">
+        <field name="name">Measurement Sheet</field>
+        <field name="code">construction.measurement</field>
+        <field name="prefix">MB</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_construction_work_order" model="ir.sequence">
+        <field name="name">Construction Work Order</field>
+        <field name="code">construction.work.order</field>
+        <field name="prefix">WO</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_construction_variation" model="ir.sequence">
+        <field name="name">Construction Variation</field>
+        <field name="code">construction.variation</field>
+        <field name="prefix">VO</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_construction_daily" model="ir.sequence">
+        <field name="name">Daily Site Report</field>
+        <field name="code">construction.daily</field>
+        <field name="prefix">DR</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_construction_request" model="ir.sequence">
+        <field name="name">Site Material Request</field>
+        <field name="code">construction.request</field>
+        <field name="prefix">REQ</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <function model="construction.trade" name="_make_first_trades"/>
+</odoo>

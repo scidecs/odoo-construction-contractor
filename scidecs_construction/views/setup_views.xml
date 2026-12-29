@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="trade_view_list" model="ir.ui.view">
+        <field name="name">trade_view_list</field>
+        <field name="model">construction.trade</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="day_hours"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="day_rate" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="overtime_rate" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="machine_view_list" model="ir.ui.view">
+        <field name="name">machine_view_list</field>
+        <field name="model">construction.machine</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="name"/>
+                <field name="number"/>
+                <field name="owner"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="hour_rate" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="idle_rate" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_trade" model="ir.actions.act_window">
+        <field name="name">Trades</field>
+        <field name="res_model">construction.trade</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add a trade</p><p>With what a day costs you. The site team doesn't see it.</p></field>
+    </record>
+
+    <record id="action_machine" model="ir.actions.act_window">
+        <field name="name">Machines</field>
+        <field name="res_model">construction.machine</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add your first machine</p><p>With what an hour costs you.</p></field>
+    </record>
+
+    <record id="settings_view_form" model="ir.ui.view">
+        <field name="name">settings_view_form</field>
+        <field name="model">construction.settings</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <p>Retention and advances wait in accounts of their own until they are released or recovered. Ask your accountant, or let the app make the four accounts.</p>
+                    <group>
+                        <group string="Clients">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="construction_retention_client_id" options="{'no_create': true}"/>
+                            <field name="construction_advance_client_id" options="{'no_create': true}"/>
+                            <field name="construction_work_client_id" options="{'no_create': true}"/>
+                        </group>
+                        <group string="Subcontractors">
+                            <field name="construction_retention_subcontract_id" options="{'no_create': true}"/>
+                            <field name="construction_advance_subcontract_id" options="{'no_create': true}"/>
+                            <field name="construction_work_subcontract_id" options="{'no_create': true}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary"/>
+                    <button name="action_make_accounts" type="object" string="Make the Missing Accounts" class="btn-secondary"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_settings" model="ir.actions.act_window">
+        <field name="name">Accounts</field>
+        <field name="res_model">construction.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="boq_line_view_list" model="ir.ui.view">
+        <field name="name">boq_line_view_list</field>
+        <field name="model">construction.boq.line</field>
+        <field name="arch" type="xml">
+            <tree create="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="project_id" optional="hide"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="uom_id"/>
+                <field name="quantity" optional="hide"/>
+                <field name="quantity_revised" string="Contract"/>
+                <field name="quantity_measured"/>
+                <field name="quantity_billed" string="Billed"/>
+                <field name="quantity_beyond" optional="hide"/>
+                <field name="quantity_sub" string="Subcontractors" optional="show"/>
+                <field name="quantity_ahead" optional="show" decoration-danger="quantity_ahead &gt; 0"/>
+                <field name="progress" widget="progressbar" optional="show"/>
+                <field name="rate" groups="scidecs_construction.group_construction_engineer" optional="hide"/>
+                <field name="amount_revised" groups="scidecs_construction.group_construction_engineer" sum="Total" string="Amount" optional="show"/>
+                <field name="billed_amount" groups="scidecs_construction.group_construction_engineer" sum="Total" optional="hide"/>
+                <field name="cost_amount" groups="scidecs_construction.group_construction_engineer" sum="Total" optional="hide"/>
+                <field name="actual_cost" groups="scidecs_construction.group_construction_manager" sum="Total" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="boq_line_view_ahead" model="ir.ui.view">
+        <field name="name">boq_line_view_ahead</field>
+        <field name="model">construction.boq.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree create="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="project_id" optional="show"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="uom_id"/>
+                <field name="quantity_measured"/>
+                <field name="quantity_billed"/>
+                <field name="quantity_sub"/>
+                <field name="quantity_ahead" decoration-danger="1"/>
+                <field name="amount_ahead" sum="Total" groups="scidecs_construction.group_construction_engineer"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="boq_line_view_form" model="ir.ui.view">
+        <field name="name">boq_line_view_form</field>
+        <field name="model">construction.boq.line</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0"><field name="analysed_rate" invisible="1"/><field name="component_ids" invisible="1"/>
+                <sheet>
+                    <field name="project_state" invisible="1"/>
+                    <field name="project_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="name"/>
+                            <field name="section_id"/>
+                            <field name="uom_id" readonly="project_state != 'estimate'"/>
+                            <field name="tax_ids" widget="many2many_tags" options="{'no_create': true}" groups="scidecs_construction.group_construction_engineer"/>
+                        </group>
+                        <group>
+                            <field name="quantity" readonly="project_state != 'estimate'"/>
+                            <field name="quantity_variation" invisible="not quantity_variation"/>
+                            <field name="rate" readonly="project_state != 'estimate'" groups="scidecs_construction.group_construction_engineer"/>
+                            <field name="amount_revised" string="Amount" groups="scidecs_construction.group_construction_engineer"/>
+                            <field name="cost_amount" groups="scidecs_construction.group_construction_engineer"/>
+                            <field name="actual_cost" groups="scidecs_construction.group_construction_manager"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Rate Analysis" name="rate" groups="scidecs_construction.group_construction_engineer">
+                            <p class="text-muted">What one unit costs you. The budget of the project is made from this.</p>
+                            <field name="component_ids">
+                                <tree editable="bottom">
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="kind"/>
+                                    <field name="product_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_name"/>
+                                    <field name="price"/>
+                                    <field name="amount" sum="Cost"/>
+                                </tree>
+                            </field>
+                            <group>
+                                <group>
+                                    <field name="cost_rate" readonly="component_ids"/>
+                                    <field name="overhead_percent"/>
+                                    <field name="profit_percent"/>
+                                </group>
+                                <group>
+                                    <field name="analysed_rate"/>
+                                    <button name="action_use_rate" type="object" string="Use This Rate" class="btn-secondary" invisible="project_state != 'estimate' or not analysed_rate"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Progress" name="progress">
+                            <group>
+                                <group>
+                                    <field name="quantity_revised"/>
+                                    <field name="quantity_measured"/>
+                                    <field name="quantity_done"/>
+                                    <field name="quantity_beyond" invisible="not quantity_beyond"/>
+                                </group>
+                                <group>
+                                    <field name="quantity_billed"/>
+                                    <field name="quantity_sub"/>
+                                    <field name="quantity_ahead" decoration-danger="quantity_ahead &gt; 0"/>
+                                    <field name="amount_ahead" groups="scidecs_construction.group_construction_engineer"/>
+                                </group>
+                            </group>
+                            <field name="measurement_line_ids" readonly="1">
+                                <tree>
+                                    <field name="date"/>
+                                    <field name="measurement_id"/>
+                                    <field name="place"/>
+                                    <field name="quantity"/>
+                                    <field name="for_client"/>
+                                    <field name="work_line_ids" widget="many2many_tags"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'checked'"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="boq_line_view_pivot" model="ir.ui.view">
+        <field name="name">boq_line_view_pivot</field>
+        <field name="model">construction.boq.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="section_id" type="row"/>
+                <field name="amount_revised" type="measure" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="amount_done" type="measure" groups="scidecs_construction.group_construction_engineer"/>
+                <field name="billed_amount" type="measure" groups="scidecs_construction.group_construction_engineer"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="boq_line_view_search" model="ir.ui.view">
+        <field name="name">boq_line_view_search</field>
+        <field name="model">construction.boq.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="section_id"/>
+                <filter name="ahead" string="Billed Ahead of the Client" domain="[('quantity_ahead', '&gt;', 0)]"/>
+                <filter name="beyond" string="Beyond the Contract" domain="[('quantity_beyond', '&gt;', 0)]"/>
+                <filter name="unfinished" string="Not Finished" domain="[('progress', '&lt;', 100)]"/>
+                <filter name="extra" string="From Variations" domain="['|', ('is_extra', '=', True), ('quantity_variation', '!=', 0)]"/>
+                <filter name="by_project" string="Project" context="{'group_by': 'project_id'}"/>
+                <filter name="by_section" string="Section" context="{'group_by': 'section_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ahead" model="ir.actions.act_window">
+        <field name="name">Billed Ahead of the Client</field>
+        <field name="res_model">construction.boq.line</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="boq_line_view_ahead"/>
+        <field name="domain">[('quantity_ahead', '&gt;', 0)]</field>
+        <field name="context">{'search_default_by_project': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Nothing is billed ahead</p><p>An item appears here when subcontractors billed more of it than you billed to the client.</p></field>
+    </record>
+
+    <record id="action_items" model="ir.actions.act_window">
+        <field name="name">Items</field>
+        <field name="res_model">construction.boq.line</field>
+        <field name="view_mode">tree,form,pivot</field>
+        <field name="context">{'search_default_by_project': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No items yet</p><p>Items come from the bill of quantities of a project.</p></field>
+    </record>
+
+    <record id="section_view_list" model="ir.ui.view">
+        <field name="name">section_view_list</field>
+        <field name="model">construction.section</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="project_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="paste_view_form" model="ir.ui.view">
+        <field name="name">paste_view_form</field>
+        <field name="model">construction.paste</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>Copy the rows from your spreadsheet and paste them here. Columns: item number, description, unit, quantity, rate.
+                    A row without unit, quantity and rate becomes a section. The rate may be empty. 1,250 is read as one thousand two hundred and fifty.</p>
+                <field name="project_id" invisible="1"/>
+                <field name="text" nolabel="1" placeholder="1&#9;Earthwork&#10;1.1&#9;Excavation for foundations&#9;m3&#9;120&#9;14.50" style="min-height: 260px; font-family: monospace;"/>
+                <footer>
+                    <button name="action_add" type="object" string="Add Items" class="btn-primary"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
