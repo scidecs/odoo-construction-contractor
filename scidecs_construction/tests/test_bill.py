@@ -46,7 +46,7 @@ class TestBill(ConstructionCommon):
         self.assertAlmostEqual(bill.amount_deduction, -13.33 - 12.34 + 50, 2)
         self.assertAlmostEqual(bill.amount_tax, round(work * 0.18, 2), 2)
         self.assertAlmostEqual(bill.amount_total, work * 1.18 - 133.32 - 333.3 + 24.33, 1)
-        self.assertEqual((self.project.retention_held, self.project.advance_open), (133.32, 166.7))
+        self.assertMoney((self.project.retention_held, self.project.advance_open), (133.32, 166.7))
         self.assertEqual((self.balance("construction_retention_client_id"), self.balance("construction_advance_client_id")), (133.32, -166.7))
         self.measure((self.dig, 40))
         self.bill()
@@ -116,7 +116,7 @@ class TestBill(ConstructionCommon):
         bill = self.bill(confirm=False)
         bill.line_ids.pay_percent = 80
         bill.action_confirm()
-        self.assertEqual(bill.amount_work, round(2111.7 * 0.8, 2))
+        self.assertMoney(bill.amount_work, round(2111.7 * 0.8, 2))
         self.post(bill)
         self.measure((self.concrete, 5))
         two = self.bill(confirm=False)

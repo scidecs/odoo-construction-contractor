@@ -68,6 +68,13 @@ class ConstructionCommon(AccountTestInvoicingCommon):
             order.action_confirm()
         return order
 
+    def assertMoney(self, found, expected):
+        """The same amount. In Odoo 17 a money field keeps 249.98 as 249.98000000000002 until it is read from the database again."""
+        found, expected = (value if isinstance(value, tuple) else (value,) for value in (found, expected))
+        self.assertEqual(len(found), len(expected))
+        for one, other in zip(found, expected):
+            self.assertAlmostEqual(one, other, 6)
+
     def bill(self, terms=None, kind="running", post=True, confirm=True, **vals):
         terms = terms or self.project
         bill = self.env["construction.bill"].create(dict(terms._bill_values(), kind=kind, **vals))

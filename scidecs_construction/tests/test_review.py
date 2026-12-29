@@ -76,7 +76,7 @@ class TestReview(ConstructionCommon):
         self.bill(kind="advance", amount_given=1000)
         self.measure((self.dig, 30))
         bill = self.bill(confirm=False)
-        self.assertEqual(bill.recovery, 249.98)
+        self.assertMoney(bill.recovery, 249.98)
         bill.with_user(self.engineer).recovery = 100
         bill.action_refresh()
         self.assertEqual(bill.recovery, 100)
